@@ -12,6 +12,7 @@ import { BiorxivCollectionAdapter, BiorxivPaperAdapter } from '@owlieio/adapter-
 import { PubmedArticleAdapter, PubmedSearchAdapter } from '@owlieio/adapter-pubmed';
 import { HackerNewsAdapter } from '@owlieio/adapter-hackernews';
 import type { HackerNewsCommentBounds } from '@owlieio/adapter-hackernews';
+import { GithubAdapter } from '@owlieio/adapter-github';
 import { PodcastAdapter } from '@owlieio/adapter-podcast';
 import { WhisperLocalTranscriber } from '@owlieio/provider-whisper';
 import { RssAdapter } from '@owlieio/adapter-rss';
@@ -27,7 +28,8 @@ import { createPodcastResolvers } from './resolvers.js';
  * adapter, the direct-media podcast item adapter, the static article item
  * adapter (universal `extract` dispatch), the RSS/Atom collection adapter
  * (bounded `list` and feed extraction), the Hacker News list and item
- * adapter, the arXiv paper and collection adapter (ADR 0040), and the
+ * adapter, the GitHub repository/release adapter, the arXiv paper and
+ * collection adapter (ADR 0040), and the
  * bioRxiv/medRxiv preprint and collection adapter (ADR 0041), and the PubMed
  * article and search adapter (ADR 0042). Reddit
  * remains a deferred scaffold and is deliberately not registered.
@@ -38,6 +40,7 @@ export const ADAPTER_IDS: readonly string[] = [
   RssAdapter.id,
   ArticleAdapter.id,
   HackerNewsAdapter.id,
+  GithubAdapter.id,
   ArxivPaperAdapter.id,
   BiorxivPaperAdapter.id,
   PubmedArticleAdapter.id,
@@ -108,6 +111,23 @@ export function createHackerNewsAdapter(
 }
 
 /**
+ * The GitHub adapter on the invocation's extraction network: public
+ * repositories (release listing), the default-branch README, and published
+ * release notes.
+ */
+export function createGithubAdapter(
+  options: {
+    fetcher?: HttpFetcher;
+    networkPolicy?: HttpFetchPolicy;
+  } = {},
+): GithubAdapter {
+  return new GithubAdapter({
+    fetcher: options.fetcher ?? new DefaultHttpFetcher(),
+    policy: options.networkPolicy,
+  });
+}
+
+/**
  * The default ordered item adapters for universal `extract` dispatch: the
  * specialized YouTube, Hacker News, arXiv, bioRxiv/medRxiv and PubMed adapters first, then podcast media and declarative
  * episode pages, then the article fallback for any remaining safe HTTP(S)
@@ -145,6 +165,10 @@ export function defaultItemAdapters(
       fetcher,
       networkPolicy: options.networkPolicy,
       comments: options.hackerNewsComments,
+    }),
+    new GithubAdapter({
+      fetcher,
+      policy: options.networkPolicy,
     }),
     new ArxivPaperAdapter({
       fetcher,

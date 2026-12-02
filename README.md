@@ -132,6 +132,20 @@ owlie extract "https://www.biorxiv.org/collection/genomics" --limit 5        # r
 Requests are spaced (one API request a second, one page every two seconds),
 and listings return at most 200 preprints.
 
+### Read GitHub repositories and releases
+
+```sh
+owlie extract https://github.com/mihaiiova/owlie
+owlie list https://github.com/mihaiiova/owlie --limit 5 --json
+owlie extract https://github.com/mihaiiova/owlie/releases/latest
+owlie extract https://github.com/mihaiiova/owlie/releases/tag/v0.10.1
+```
+
+A repository root extracts its default-branch README. Listing that URL (or
+its `/releases` page) returns recent stable releases. Extracting a release URL
+returns the publisher’s Markdown notes. No GitHub token is required for public
+repositories, but GitHub rate-limits unauthenticated requests.
+
 ### Follow PubMed searches
 
 An article URL (PubMed, PMC or Europe PMC) returns its title, authors,

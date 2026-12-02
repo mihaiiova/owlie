@@ -259,6 +259,15 @@ export async function runExtractCommand(
     return ExitCode.Usage;
   }
 
+  const github = itemAdapters.find((adapter) => adapter.sourceType === 'github');
+  const isGithubUrl = github?.recognize({ url }) ?? false;
+  if (isGithubUrl && options.order !== undefined) {
+    if (!options.quiet) {
+      writeUsageError(io, options, 'extract', '--order applies to RSS/Atom feeds, not GitHub');
+    }
+    return ExitCode.Usage;
+  }
+
   const arxivCollection = parseArxivCollectionUrl(url);
   const isBiorxivCollection = isBiorxivCollectionPath(url);
   const isPubmedSearch = parsePubmedSearchUrl(url) !== undefined;

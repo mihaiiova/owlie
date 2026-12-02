@@ -41,6 +41,11 @@ export const LISTED_ITEM_METADATA_KEYS: readonly string[] = [
   'score',
   'commentCount',
   'linkUrl',
+  // GitHub: repository coordinate, release id, version tag, and prerelease flag.
+  'repository',
+  'releaseId',
+  'tag',
+  'prerelease',
   // arXiv: paper id and version, announcement type, authors, categories, license, DOI.
   'arxivId',
   'version',

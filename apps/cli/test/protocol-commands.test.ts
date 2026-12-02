@@ -191,6 +191,7 @@ describe('unified JSON protocol through run()', () => {
           'rss',
           'article',
           'hackernews',
+          'github',
           'arxiv',
           'biorxiv',
           'pubmed',

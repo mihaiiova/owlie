@@ -279,6 +279,7 @@ describe('arXiv flag usage', () => {
     expect(defaultItemAdapters().map((adapter) => adapter.id)).toEqual([
       'youtube',
       'hackernews',
+      'github',
       'arxiv',
       'biorxiv',
       'pubmed',
