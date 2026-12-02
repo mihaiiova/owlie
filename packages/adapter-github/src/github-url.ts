@@ -65,8 +65,8 @@ export function parseGithubUrl(input: string): GithubRef | undefined {
   const path = url.pathname.replace(/\/+$/, '');
   const match = /^\/([^/]+)\/([^/]+)(?:\/(.*))?$/.exec(path);
   if (!match) return undefined;
-  const owner = match[1]!;
-  const repo = match[2]!;
+  const owner = match[1]!.toLowerCase();
+  const repo = match[2]!.toLowerCase();
   if (!validOwner(owner) || !validRepo(repo)) return undefined;
 
   const rest = match[3] ?? '';

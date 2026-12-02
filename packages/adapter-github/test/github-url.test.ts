@@ -47,6 +47,16 @@ describe('parseGithubUrl', () => {
     });
   });
 
+  it('normalizes repository casing without changing release tag casing', () => {
+    expect(parseGithubUrl('https://github.com/Acme/Tools/releases/tag/Release%2FV1')).toEqual({
+      kind: 'tag',
+      owner: 'acme',
+      repo: 'tools',
+      tag: 'Release/V1',
+    });
+    expect(parseGithubUrl('https://github.com/Acme/Tools')).toEqual(parseGithubUrl(REPO));
+  });
+
   it('decodes slash-containing tags', () => {
     expect(parseGithubUrl(`${REPO}/releases/tag/release%2Fv1.4`)).toEqual({
       kind: 'tag',
