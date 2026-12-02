@@ -165,7 +165,12 @@ requires at least one entry of every kind.
 
 1. On `main`, run **Actions → Release validation → Run workflow**, entering the
    exact semantic version from `apps/cli/package.json`.
-2. Approve the protected `live` job when GitHub prompts.
+2. Approve the protected `live` job when GitHub prompts. Its **Diagnose
+   release proxy connectivity** step logs only curl exit codes, HTTP CONNECT
+   status, and origin HTTP status. A CONNECT 407 points to proxy authentication;
+   a CONNECT 200 with an origin response confirms the tunnel worked for that
+   request. A successful YouTube watch-page probe does not prove transcript
+   access: the live CLI scenarios still decide whether the release passes.
 3. After completion, download the artifacts:
    - `owlie-candidate` — the exact tarball to publish;
    - `release-e2e-report` — the sanitized `release-e2e-report.json` and

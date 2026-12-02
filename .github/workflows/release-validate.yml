@@ -97,6 +97,30 @@ jobs:
         with:
           name: owlie-candidate
 
+      - name: Diagnose release proxy connectivity
+        shell: bash
+        run: |
+          if [[ -z "${OWLIE_E2E_PROXY_URL:-}" ]]; then
+            printf '%s\n' 'Release proxy not configured.'
+            exit 0
+          fi
+
+          probe() {
+            local label="$1" url="$2" proxy="$3" rc=0 metrics
+            # Use environment variables, not argv, for the credential. Discard
+            # response bodies and raw errors; write only numeric diagnostics.
+            metrics=$(https_proxy="$proxy" HTTPS_PROXY= all_proxy= ALL_PROXY= \
+              no_proxy= NO_PROXY= curl --disable --silent --output /dev/null \
+              --proto '=https' --connect-timeout 8 --max-time 15 \
+              --write-out 'connect=%{http_connect} http=%{response_code}' \
+              "$url" 2>/dev/null) || rc=$?
+            printf '%s: curl_exit=%s %s\n' "$label" "$rc" "$metrics"
+          }
+
+          probe 'GitHub via proxy' 'https://api.github.com/' "$OWLIE_E2E_PROXY_URL"
+          probe 'YouTube directly' 'https://www.youtube.com/watch?v=jNQXAC9IVRw' ''
+          probe 'YouTube via proxy' 'https://www.youtube.com/watch?v=jNQXAC9IVRw' "$OWLIE_E2E_PROXY_URL"
+
       - name: Run live release E2E
         run: >-
           node scripts/release-e2e.mjs
