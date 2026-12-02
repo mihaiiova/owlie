@@ -4,9 +4,9 @@ Usage:
   owlie <command> [options]
 
 Commands:
-  extract   Extract an article or PDF, YouTube video, podcast episode, Hacker News item, arXiv, bioRxiv/medRxiv or PubMed paper, or RSS/Atom feed (direct URL or discovered page)
+  extract   Extract an article or PDF, YouTube video, podcast episode, Hacker News item, arXiv, bioRxiv/medRxiv or PubMed paper, a GitHub README or release, or RSS/Atom feed (direct URL or discovered page)
   resolve   Resolve a URL to its validated audio media URL (no transcription)
-  list      List entries in an RSS/Atom feed (direct URL or discovered page), a Hacker News list, an arXiv category or query, a bioRxiv/medRxiv subject, or a PubMed query
+  list      List entries in an RSS/Atom feed (direct URL or discovered page), a Hacker News list, a GitHub repository's releases, an arXiv category or query, a bioRxiv/medRxiv subject, or a PubMed query
   process   Process text, a document, a URL, or a feed's linked items with an LLM
   models    List current models for your LLM providers
   auth      Manage API keys for LLM providers
@@ -99,7 +99,14 @@ const EXTRACT_HELP =
   'article) reads metadata from PubMed and the full text from PubMed Central\n' +
   'when it is open, else the abstract; --abstract-only skips PMC. A PubMed\n' +
   'search URL (pubmed.ncbi.nlm.nih.gov/?term=...) extracts its newest articles\n' +
-  'as a batch. Send --contact-email (or OWLIE_CONTACT_EMAIL), as NCBI asks.';
+  'as a batch. Send --contact-email (or OWLIE_CONTACT_EMAIL), as NCBI asks.\n' +
+  'A GitHub repository URL (github.com/OWNER/REPO) reads its default-branch\n' +
+  'README as Markdown. A GitHub release URL reads one published release:\n' +
+  'github.com/OWNER/REPO/releases/latest is the latest stable release, and\n' +
+  'github.com/OWNER/REPO/releases/tag/TAG is a release by tag (a prerelease\n' +
+  'is allowed when its tag is named). Release notes are plain Markdown; a\n' +
+  'release with no notes writes "No release notes published." and a\n' +
+  'GITHUB_NO_RELEASE_NOTES warning. --order applies to feeds, not GitHub.';
 
 const RESOLVE_HELP =
   'owlie resolve URL [--podcast-media | --podcast-page | --podcast-apple] [--json]\n\n' +
@@ -132,7 +139,12 @@ const LIST_HELP =
   'version, authors, subject, article type and license.\n' +
   'A PubMed search URL (pubmed.ncbi.nlm.nih.gov/?term=QUERY, common filter=\n' +
   'values translated) lists the newest matching articles by publication date\n' +
-  '(max 200), with PMID, PMCID, DOI, authors, journal and publication types.';
+  '(max 200), with PMID, PMCID, DOI, authors, journal and publication types.\n' +
+  'A GitHub repository URL (github.com/OWNER/REPO, or /releases) lists its\n' +
+  'recent stable releases, newest first (max 200), skipping drafts and\n' +
+  'prereleases. Items carry the repository, releaseId, tag and prerelease\n' +
+  'flag; the collection is truncated when more releases exist or the bounded\n' +
+  'page scan stops early (collection.metadata.scanLimitReached).';
 
 const PROCESS_HELP =
   'owlie process [FILE|URL] --prompt "..." [--model provider/model-id] [--input FILE] [--input-format text|json] [--json]\n' +
@@ -179,7 +191,7 @@ const DOCTOR_HELP =
   'owlie doctor [--json]\n\n' +
   'Report local environment health: Node version, platform, per-provider API\n' +
   'key and model presence and credential source (DeepSeek and OpenAI, never the\n' +
-  'secret values), the functional adapters (YouTube, RSS, article), and the\n' +
+  'secret values), the functional source adapters, and the\n' +
   'writable config and cache directories.';
 
 const CAPABILITIES_HELP =

@@ -54,8 +54,8 @@ owlie extract "https://www.youtube.com/watch?v=…" | owlie process --prompt "Li
 ## Commands
 
 ```text
-owlie extract URL     article or PDF, arXiv, bioRxiv/medRxiv or PubMed paper, YouTube transcript, podcast audio, Hacker News item, or a bounded feed batch
-owlie list URL        bounded entries of a feed, podcast show, Hacker News list, arXiv category, bioRxiv/medRxiv subject, or PubMed search
+owlie extract URL     article or PDF, arXiv, bioRxiv/medRxiv or PubMed paper, YouTube transcript, podcast audio, Hacker News item, GitHub README or release notes, or a bounded feed batch
+owlie list URL        bounded feed entries, Hacker News stories, paper collections, or GitHub releases
 owlie resolve URL     a podcast episode's validated audio URL (no download)
 owlie process ...     run a prompt on a URL, file, stdin, or each item of a feed
 owlie models          available models per provider

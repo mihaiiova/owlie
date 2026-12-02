@@ -8,9 +8,11 @@ import type {
 import { assertNoUrlCredentials, listCollection } from '@owlieio/core';
 import { RssAdapter } from '@owlieio/adapter-rss';
 import { isHackerNewsUrl } from '@owlieio/adapter-hackernews';
+import { isGithubUrl } from '@owlieio/adapter-github';
 import {
   createArxivCollectionAdapter,
   createBiorxivCollectionAdapter,
+  createGithubAdapter,
   createHackerNewsAdapter,
   createPubmedSearchAdapter,
 } from '../registry.js';
@@ -46,6 +48,8 @@ export interface ListDeps {
   adapter?: CollectionAdapter;
   /** Collection adapter for Hacker News list URLs (tests substitute an offline one). */
   hackerNewsAdapter?: CollectionAdapter;
+  /** Collection adapter for GitHub repository URLs (tests substitute an offline one). */
+  githubAdapter?: CollectionAdapter;
   /** Collection adapter for arXiv categories and queries (tests substitute an offline one). */
   arxivAdapter?: CollectionAdapter;
   /** Collection adapter for bioRxiv/medRxiv subjects (tests substitute an offline one). */
@@ -173,6 +177,14 @@ export async function runListCommand(
     return ExitCode.Usage;
   }
 
+  const isGithub = deps.githubAdapter?.recognize({ url }) ?? isGithubUrl(url);
+  if (isGithub && options.order !== undefined) {
+    if (!options.quiet) {
+      writeUsageError(io, options, 'list', '--order applies to RSS/Atom feeds, not GitHub');
+    }
+    return ExitCode.Usage;
+  }
+
   const isArxiv = parseArxivCollectionUrl(url) !== undefined;
   const isBiorxiv = isBiorxivCollectionPath(url);
   const isPubmed = parsePubmedSearchUrl(url) !== undefined;
@@ -230,6 +242,15 @@ export async function runListCommand(
         });
       spinner.start('listing Hacker News');
       result = await listCollection(hackerNews, { url }, { limit, signal: deps.signal });
+    } else if (isGithub) {
+      const github =
+        deps.githubAdapter ??
+        createGithubAdapter({
+          fetcher: extractionNetwork(options, deps.network).fetcher,
+          networkPolicy: deps.networkPolicy,
+        });
+      spinner.start('listing GitHub releases');
+      result = await listCollection(github, { url }, { limit, signal: deps.signal });
     } else {
       const network = lazyExtractionNetwork(options, deps.network);
       const adapter =

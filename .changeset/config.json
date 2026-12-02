@@ -15,6 +15,7 @@
     "@owlieio/adapter-arxiv",
     "@owlieio/adapter-biorxiv",
     "@owlieio/adapter-pubmed",
+    "@owlieio/adapter-github",
     "@owlieio/adapter-hackernews",
     "@owlieio/adapter-podcast",
     "@owlieio/adapter-rss",

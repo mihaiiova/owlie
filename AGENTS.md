@@ -125,6 +125,10 @@ browser/JavaScript-rendered pages, logged-in or paywalled pages, automatic
 publishing, and Windows support guarantees. Extracting a supplied web page URL
 is in scope.
 
+GitHub support is functional: `list` reads recent stable releases from a public
+repo; `extract` reads the default-branch README or a published release. The CLI
+has no GitHub monitoring state (ADR 0043).
+
 ## 4. Boundary with consuming products
 
 `owlie-cli` owns the reusable content functionality. Consuming products run the
@@ -159,6 +163,7 @@ packages/adapter-hackernews/ @owlieio/adapter-hackernews
 packages/adapter-arxiv/      @owlieio/adapter-arxiv
 packages/adapter-biorxiv/    @owlieio/adapter-biorxiv
 packages/adapter-pubmed/     @owlieio/adapter-pubmed
+packages/adapter-github/     @owlieio/adapter-github
 packages/adapter-reddit/     @owlieio/adapter-reddit
 packages/provider-deepseek/  @owlieio/provider-deepseek
 packages/provider-openai/    @owlieio/provider-openai

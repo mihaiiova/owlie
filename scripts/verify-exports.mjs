@@ -18,6 +18,7 @@ const PACKAGES = [
   'packages/adapter-youtube',
   'packages/adapter-podcast',
   'packages/adapter-rss',
+  'packages/adapter-github',
   'packages/adapter-reddit',
   'packages/provider-openai',
   'packages/provider-deepseek',

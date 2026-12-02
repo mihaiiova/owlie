@@ -10,6 +10,7 @@ describe('SourceType', () => {
       'rss',
       'article',
       'hackernews',
+      'github',
       'arxiv',
       'biorxiv',
       'pubmed',

@@ -14,6 +14,7 @@ export type SourceType =
   | 'rss'
   | 'article'
   | 'hackernews'
+  | 'github'
   | 'arxiv'
   | 'biorxiv'
   | 'pubmed'
@@ -27,6 +28,7 @@ export const SOURCE_TYPES = [
   'rss',
   'article',
   'hackernews',
+  'github',
   'arxiv',
   'biorxiv',
   'pubmed',

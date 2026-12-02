@@ -188,6 +188,18 @@ owlie capabilities [--json]
   below. An unknown subject is a `CONFIGURATION_ERROR`. API requests are
   spaced one second apart, page and PDF requests two seconds; a repeated
   HTTP 429 is an `EXTRACTION_ERROR` with `details.httpStatus: 429`.
+- `extract` on `https://github.com/OWNER/REPO` reads the GitHub-selected
+  default-branch README. `/releases/latest` reads GitHub’s latest stable
+  release; `/releases/tag/TAG` reads a specific published release, including a
+  prerelease. The normalized text document uses `sourceType: github`; a release
+  carries `repository`, `releaseId`, `tag`, `prerelease`, and `publishedAt`.
+  An empty body produces `No release notes published.` and a
+  `GITHUB_NO_RELEASE_NOTES` provenance warning.
+- `list` on the repo root or `/releases` returns recent stable releases from a
+  bounded GitHub API scan (max 200 items). Results are sorted by publication
+  time within the scanned selection, not guaranteed to cover all history.
+  `truncated` indicates additional eligible items or an incomplete scan; the
+  latter sets `collection.metadata.scanLimitReached`. `--order` is feed-only.
 - `extract` on a PubMed, PMC or Europe PMC article URL writes one
   `NormalizedDocument` with `sourceType: "pubmed"` and `adapterId: "pubmed"`
   (ADR 0042): metadata from PubMed, then the PMC full text when it is open,
