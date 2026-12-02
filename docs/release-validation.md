@@ -204,10 +204,12 @@ npm publish owlieio-owlie-<version>.tgz --access public
   transient conditions (timeouts, connection resets, rate limits, upstream
   5xx). Usage errors, auth failures, assertion failures, and other
   deterministic failures are not retried.
-- A classified YouTube runner-access block is retried once through the
-  optional proxy, in both scenarios that fetch a transcript (`extract youtube`
-  and `extract → process pipeline`). Direct access is always attempted first.
-  If no proxy is configured (or the proxy also fails), validation fails.
+- A classified YouTube runner-access block or transcript transport failure
+  can retry once through the configured proxy, in both scenarios that fetch
+  a transcript (`extract youtube` and `extract → process pipeline`). Direct
+  access is always attempted first. Without a configured proxy, a transport
+  failure can retry directly; an explicit access block cannot. The scenario
+  must still pass its assertions.
 - A scenario passes when its exit code matches the expected one (0 unless the
   scenario sets `expectedExitCode`; `deadline cancellation` expects 130) and
   its assertions hold.

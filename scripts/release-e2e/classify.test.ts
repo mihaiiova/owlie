@@ -57,6 +57,12 @@ describe('classifyFailure', () => {
     ).toBe('cancelled');
   });
 
+  it('classifies the YouTube transport error from the release runner as retryable', () => {
+    expect(
+      classifyFailure({ kind: 'exit', stderr: 'failed to fetch YouTube transcript: fetch failed' }),
+    ).toBe('youtube-transport');
+  });
+
   it('classifies a YouTube access block as its own retryable class', () => {
     expect(
       classifyFailure({
@@ -92,6 +98,18 @@ describe('shouldRetry', () => {
     expect(
       shouldRetry({ attempt: MAX_ATTEMPTS, classification: 'transient', proxyConfigured: false }),
     ).toEqual({ retry: false, useProxy: false });
+  });
+
+  it('tries the configured proxy for YouTube transport only in an opted-in scenario', () => {
+    const request = { attempt: 1, classification: 'youtube-transport', proxyConfigured: true };
+    expect(shouldRetry({ ...request, allowProxyFallback: true })).toEqual({
+      retry: true,
+      useProxy: true,
+    });
+    expect(shouldRetry({ ...request, allowProxyFallback: false })).toEqual({
+      retry: true,
+      useProxy: false,
+    });
   });
 
   it('uses the proxy fallback for a YouTube access block', () => {

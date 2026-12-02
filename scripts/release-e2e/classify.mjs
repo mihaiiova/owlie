@@ -53,7 +53,7 @@ export function isYoutubeAccessBlock(text) {
 /**
  * Classifies why a scenario attempt failed.
  *
- * @returns {'transient' | 'youtube-access-block' | 'cancelled' | 'deterministic'}
+ * @returns {'transient' | 'youtube-access-block' | 'youtube-transport' | 'cancelled' | 'deterministic'}
  */
 export function classifyFailure(failure) {
   if (failure.kind === 'timeout') return 'transient';
@@ -69,6 +69,7 @@ export function classifyFailure(failure) {
     const text = `${failure.stderr ?? ''} ${failure.message ?? ''}`;
     if (isYoutubeAccessBlock(text)) return 'youtube-access-block';
     if (DETERMINISTIC_PATTERNS.some((re) => re.test(text))) return 'deterministic';
+    if (/failed to fetch YouTube transcript: fetch failed/i.test(text)) return 'youtube-transport';
     if (TRANSIENT_PATTERNS.some((re) => re.test(text))) return 'transient';
     return 'deterministic';
   }
@@ -78,12 +79,15 @@ export function classifyFailure(failure) {
 
 /**
  * Decides whether a failed attempt (1-based) may be retried, and whether the
- * retry should switch to the configured proxy fallback. Only a YouTube access
- * block ever uses the proxy; transient failures retry with the same config.
+ * retry should switch to the configured proxy fallback. Only opted-in YouTube
+ * scenarios can use the proxy for an access block or transport failure.
  */
 export function shouldRetry({ attempt, classification, proxyConfigured, allowProxyFallback }) {
   if (attempt < 1 || attempt >= MAX_ATTEMPTS) return { retry: false, useProxy: false };
   if (classification === 'transient') return { retry: true, useProxy: false };
+  if (classification === 'youtube-transport') {
+    return { retry: true, useProxy: allowProxyFallback === true && proxyConfigured === true };
+  }
   if (classification === 'youtube-access-block' && allowProxyFallback && proxyConfigured) {
     return { retry: true, useProxy: true };
   }
