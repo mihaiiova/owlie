@@ -182,17 +182,27 @@ async function run(args) {
   }
 
   const spawn = ({ args: spawnArgs, env = {}, input, timeoutMs }) => {
-    const res = spawnSync(process.execPath, [binPath, ...spawnArgs], {
+    const trace = spawnArgs[0] === 'extract' && spawnArgs[1] === config.youtubeUrl;
+    const preload = trace ? ['--import', join(root, 'scripts/release-e2e/youtube-trace.mjs')] : [];
+    const res = spawnSync(process.execPath, [...preload, binPath, ...spawnArgs], {
       encoding: 'utf8',
       input,
       timeout: timeoutMs,
       maxBuffer: 64 * 1024 * 1024,
       env: { ...process.env, ...env },
     });
+    let stderr = res.stderr ?? '';
+    if (trace) {
+      const route = env.XDG_CONFIG_HOME === proxyConfigHome ? 'proxy' : 'direct';
+      stderr = stderr.replace(/^youtube-trace [a-z-]+ (?:http=\d+|error=[\w]+)\r?\n/gm, (line) => {
+        process.stderr.write(`[release YouTube ${route}] ${line}`);
+        return '';
+      });
+    }
     return {
       status: res.status ?? null,
       stdout: res.stdout ?? '',
-      stderr: res.stderr ?? '',
+      stderr,
       signal: res.signal ?? null,
       error: res.error
         ? { code: res.error.code ?? null, message: res.error.message ?? String(res.error) }
