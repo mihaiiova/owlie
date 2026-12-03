@@ -54,7 +54,7 @@ The scenario inventory lives in `scripts/release-e2e/scenarios.mjs`:
 | real-world `<id>`              | per catalog entry kind (below)                                               | the entry's site                          |
 | real-world `<id>` identity     | feed + Apple show `list`, Apple lookup, `resolve` of the episode             | the show's feed, Apple                    |
 | process file                   | `owlie process <file> --prompt "Reply with exactly: OK" --json`              | DeepSeek                                  |
-| extract → process pipeline     | `extract <youtube>` piped into `process --json`                              | YouTube + DeepSeek                        |
+| extract → process pipeline     | Verified live transcript text piped into `process --json`                    | YouTube + DeepSeek                        |
 | process feed --each            | `owlie process <feed> --each --limit 2 --prompt "Reply with exactly: OK"`    | Pages feed + article + DeepSeek           |
 | process --each discovered feed | `owlie process <article> --each --limit 2 --prompt "Reply with exactly: OK"` | Pages article → feed + article + DeepSeek |
 
@@ -156,8 +156,8 @@ requires at least one entry of every kind.
    restrict it to `main`, and require reviewer approval.
 3. **Secrets/variables** — add to the `release` environment:
    - `DEEPSEEK_API_KEY` (required);
-   - `OWLIE_E2E_PROXY_URL` (optional generic proxy URL used only when YouTube
-     blocks the GitHub-hosted runner IP);
+   - `OWLIE_E2E_PROXY_URL` (optional generic proxy URL used for the live YouTube
+     transcript request when configured);
    - optionally the `OWLIE_E2E_YOUTUBE_URL` variable to pin a different
      known-caption video.
 
@@ -209,12 +209,11 @@ npm publish owlieio-owlie-<version>.tgz --access public
   transient conditions (timeouts, connection resets, rate limits, upstream
   5xx). Usage errors, auth failures, assertion failures, and other
   deterministic failures are not retried.
-- A classified YouTube runner-access block or transcript transport failure
-  can retry once through the configured proxy, in both scenarios that fetch
-  a transcript (`extract youtube` and `extract → process pipeline`). Direct
-  access is always attempted first. Without a configured proxy, a transport
-  failure can retry directly; an explicit access block cannot. The scenario
-  must still pass its assertions.
+- The live YouTube extraction uses the configured proxy from the first
+  attempt, or direct access when no proxy is configured. A transport failure
+  can retry once on the same route; an explicit access block cannot. The
+  pipeline passes the verified transcript to `process` via stdin instead of
+  fetching it again. Both checks are required to pass.
 - A scenario passes when its exit code matches the expected one (0 unless the
   scenario sets `expectedExitCode`; `deadline cancellation` expects 130) and
   its assertions hold.

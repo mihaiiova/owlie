@@ -159,6 +159,7 @@ export function buildScenarios(ctx, spawn, spawnTty) {
     corpus,
   } = ctx;
   const secrets = [apiKey, proxyUrl].filter(Boolean);
+  let youtubeText;
 
   const scenarios = [
     {
@@ -353,11 +354,11 @@ export function buildScenarios(ctx, spawn, spawnTty) {
     },
     {
       name: 'extract youtube',
-      allowProxyFallback: true,
-      run: (useProxy) =>
+      allowProxyFallback: false,
+      run: () =>
         spawn({
           args: ['extract', youtubeUrl, '--json'],
-          env: useProxy ? { XDG_CONFIG_HOME: proxyConfigHome } : { XDG_CONFIG_HOME: configHome },
+          env: { XDG_CONFIG_HOME: proxyUrl ? proxyConfigHome : configHome },
           timeoutMs: 120_000,
         }),
       assert: jsonAssert(parseJson, (doc) => {
@@ -369,6 +370,7 @@ export function buildScenarios(ctx, spawn, spawnTty) {
         if (doc.metadata?.videoId !== youtubeVideoId(youtubeUrl)) {
           return { ok: false, error: 'video id mismatch' };
         }
+        youtubeText = doc.text;
         return { ok: true };
       }),
     },
@@ -466,16 +468,16 @@ export function buildScenarios(ctx, spawn, spawnTty) {
     },
     {
       name: 'extract → process pipeline',
-      // The extract step fetches a YouTube transcript, so it needs the same
-      // runner-IP-block fallback as `extract youtube`.
-      allowProxyFallback: true,
-      run: (useProxy) => {
-        const extracted = spawn({
-          args: ['extract', youtubeUrl],
-          env: useProxy ? { XDG_CONFIG_HOME: proxyConfigHome } : { XDG_CONFIG_HOME: configHome },
-          timeoutMs: 60_000,
-        });
-        if (extracted.status !== 0) return extracted;
+      // Pipe the validated live transcript, not a second request to YouTube.
+      allowProxyFallback: false,
+      run: () => {
+        if (youtubeText === undefined) {
+          return {
+            status: 1,
+            stdout: '',
+            stderr: 'No validated live YouTube transcript to process',
+          };
+        }
         return spawn({
           args: ['process', '--prompt', 'Reply with exactly: OK', '--json'],
           env: {
@@ -483,7 +485,7 @@ export function buildScenarios(ctx, spawn, spawnTty) {
             DEEPSEEK_API_KEY: apiKey,
             DEEPSEEK_MODEL: 'deepseek-chat',
           },
-          input: extracted.stdout,
+          input: youtubeText,
           timeoutMs: 120_000,
         });
       },

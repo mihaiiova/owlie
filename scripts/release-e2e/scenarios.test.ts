@@ -281,16 +281,6 @@ describe('buildScenarios', () => {
     }
   });
 
-  it('marks only the scenarios that fetch YouTube as proxy-fallback eligible', () => {
-    const youtubeScenarios = ['extract youtube', 'extract → process pipeline'];
-    const scenarios = buildScenarios(ctx, spawn, spawnTty);
-    for (const name of youtubeScenarios) {
-      expect(scenarios.find((s) => s.name === name)?.allowProxyFallback, name).toBe(true);
-    }
-    const others = scenarios.filter((s) => !youtubeScenarios.includes(s.name));
-    expect(others.every((s) => s.allowProxyFallback === false)).toBe(true);
-  });
-
   it('passes the deadline-cancellation scenario through the runner on exit 130', async () => {
     const cancelled = () => ({
       status: 130,
@@ -319,40 +309,41 @@ describe('buildScenarios', () => {
     expect(result.status).toBe('failed');
   });
 
-  it('retries the pipeline through the proxy config after a YouTube block', async () => {
-    const calls: Array<{ args: string[]; env: Record<string, string> }> = [];
-    const pipelineSpawn = ({ args, env }: { args: string[]; env: Record<string, string> }) => {
-      calls.push({ args, env });
-      if (args[0] === 'extract' && env.XDG_CONFIG_HOME !== ctx.proxyConfigHome) {
-        return {
-          status: 1,
-          stdout: '',
-          stderr: 'YouTube blocked the transcript request (this network IP is likely blocked).',
-        };
-      }
-      if (args[0] === 'extract') return { status: 0, stdout: 'transcript text', stderr: '' };
+  it('extracts through the configured proxy and pipes the same verified transcript', async () => {
+    const calls = [];
+    const proxied = { ...ctx, proxyUrl: 'http://proxy.example:8080' };
+    const transcript = 'validated live transcript';
+    const cli = (opts) => {
+      calls.push(opts);
       return {
         status: 0,
         stdout: JSON.stringify({
           schemaVersion: 1,
-          command: 'process',
-          result: { format: 'text', output: 'OK' },
+          command: opts.args[0],
+          result:
+            opts.args[0] === 'extract'
+              ? {
+                  sourceType: 'youtube',
+                  mediaType: 'transcript',
+                  text: transcript,
+                  metadata: { videoId: new URL(ctx.youtubeUrl).searchParams.get('v') },
+                }
+              : { format: 'text', output: 'OK' },
         }),
         stderr: '',
       };
     };
-    const proxied = { ...ctx, proxyUrl: 'http://proxy.example:8080' };
-    const scenario = buildScenarios(proxied, pipelineSpawn, spawnTty).find(
-      (s) => s.name === 'extract → process pipeline',
-    );
-    const result = await executeScenario({ scenario, ctx: proxied, secrets: [] });
-    expect(result.status).toBe('passed');
-    expect(result.attempts).toBe(2);
-    const extracts = calls.filter((call) => call.args[0] === 'extract');
-    expect(extracts.map((call) => call.env.XDG_CONFIG_HOME)).toEqual([
-      ctx.configHome,
-      ctx.proxyConfigHome,
-    ]);
+    const scenarios = buildScenarios(proxied, cli, spawnTty);
+    const extract = scenarios.find((s) => s.name === 'extract youtube');
+    const pipeline = scenarios.find((s) => s.name === 'extract → process pipeline');
+    expect((await executeScenario({ scenario: pipeline, ctx: proxied })).status).toBe('failed');
+    expect(calls).toHaveLength(0);
+    expect((await executeScenario({ scenario: extract, ctx: proxied })).status).toBe('passed');
+    expect((await executeScenario({ scenario: pipeline, ctx: proxied })).status).toBe('passed');
+    expect(calls.map((call) => call.args[0])).toEqual(['extract', 'process']);
+    expect(calls[0].env.XDG_CONFIG_HOME).toBe(ctx.proxyConfigHome);
+    expect(calls[1].input).toBe(transcript);
+    expect(calls[1].env.OWLIE_PROVIDER).toBe('deepseek');
   });
 
   it('accepts the deadline-cancellation scenario as exit 130 with a cancelled record', () => {
@@ -411,10 +402,9 @@ describe('buildScenarios', () => {
     };
     const scenarios = buildScenarios(ctx, recordingSpawn, recordingTty);
     await scenarios.find((s) => s.name === 'process file').run();
-    await scenarios.find((s) => s.name === 'extract → process pipeline').run();
     await scenarios.find((s) => s.name === 'process feed --each').run();
     const processCalls = seen.filter((call) => call.args?.[0] === 'process');
-    expect(processCalls.length).toBe(3);
+    expect(processCalls.length).toBe(2);
     for (const call of processCalls) {
       expect(call.env?.OWLIE_PROVIDER).toBe('deepseek');
     }
