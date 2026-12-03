@@ -34,6 +34,12 @@ describe('release validation workflow (static)', () => {
     expect(workflow).toMatch(/name: Offline smoke[\s\S]*?node-version-file: \.nvmrc/);
   });
 
+  it('runs the proxy diagnostic only after live validation fails', () => {
+    expect(workflow).toMatch(
+      /name: Run live release E2E[\s\S]*?name: Diagnose release proxy connectivity\n\s+if: failure\(\)/,
+    );
+  });
+
   it('runs the live suite exactly once', () => {
     expect(workflow).toContain('scripts/release-e2e.mjs');
     expect(workflow.match(/scripts\/release-e2e\.mjs/g)?.length).toBe(1);

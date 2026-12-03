@@ -97,7 +97,15 @@ jobs:
         with:
           name: owlie-candidate
 
+      - name: Run live release E2E
+        run: >-
+          node scripts/release-e2e.mjs
+          --tarball "$(ls *.tgz)"
+          --commit "${{ github.sha }}"
+          --out release-e2e-report.json
+
       - name: Diagnose release proxy connectivity
+        if: failure()
         shell: bash
         run: |
           if [[ -z "${OWLIE_E2E_PROXY_URL:-}" ]]; then
@@ -120,13 +128,6 @@ jobs:
           probe 'GitHub via proxy' 'https://api.github.com/' "$OWLIE_E2E_PROXY_URL"
           probe 'YouTube directly' 'https://www.youtube.com/watch?v=jNQXAC9IVRw' ''
           probe 'YouTube via proxy' 'https://www.youtube.com/watch?v=jNQXAC9IVRw' "$OWLIE_E2E_PROXY_URL"
-
-      - name: Run live release E2E
-        run: >-
-          node scripts/release-e2e.mjs
-          --tarball "$(ls *.tgz)"
-          --commit "${{ github.sha }}"
-          --out release-e2e-report.json
 
       - name: Upload sanitized report and candidate manifest
         if: always()
