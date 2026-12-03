@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildDiagnostics,
   buildScenarios,
+  selectScenarios,
   executeScenario,
   toFailure,
   youtubeVideoId,
@@ -333,7 +334,8 @@ describe('buildScenarios', () => {
         stderr: '',
       };
     };
-    const scenarios = buildScenarios(proxied, cli, spawnTty);
+    const scenarios = selectScenarios(buildScenarios(proxied, cli, spawnTty), 'pipeline');
+    expect(scenarios.map((s) => s.name)).toEqual(['extract youtube', 'extract → process pipeline']);
     const extract = scenarios.find((s) => s.name === 'extract youtube');
     const pipeline = scenarios.find((s) => s.name === 'extract → process pipeline');
     expect((await executeScenario({ scenario: pipeline, ctx: proxied })).status).toBe('failed');

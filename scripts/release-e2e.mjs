@@ -27,7 +27,7 @@ import { validateCandidate } from './release-e2e/candidate.mjs';
 import { corpusPaths, validateCorpus } from './release-e2e/corpus.mjs';
 import { buildCatalogScenarios, validateCatalog } from './release-e2e/real-world.mjs';
 import { resolveReleaseConfig } from './release-e2e/config.mjs';
-import { buildScenarios, executeScenario } from './release-e2e/scenarios.mjs';
+import { buildScenarios, executeScenario, selectScenarios } from './release-e2e/scenarios.mjs';
 import {
   buildCandidateManifest,
   buildReport,
@@ -295,10 +295,13 @@ async function run(args) {
   };
 
   const sleep = (ms) => new Promise((res) => setTimeoutFn(res, ms));
-  const scenarios = [
-    ...buildScenarios(ctx, spawn, spawnTty),
-    ...buildCatalogScenarios(catalog.entries, { spawn, fetchJson, sleep }),
-  ].filter((scenario) => !only || scenario.name.includes(only));
+  const scenarios = selectScenarios(
+    [
+      ...buildScenarios(ctx, spawn, spawnTty),
+      ...buildCatalogScenarios(catalog.entries, { spawn, fetchJson, sleep }),
+    ],
+    only,
+  );
   const results = [];
   for (const scenario of scenarios) {
     results.push(gatedResult(scenario, await executeScenario({ scenario, ctx, secrets })));

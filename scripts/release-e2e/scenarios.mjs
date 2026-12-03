@@ -146,6 +146,15 @@ export async function executeScenario({ scenario, ctx, secrets = [] }) {
  * required by commands whose CLI contract distinguishes a TTY stdin from a
  * pipe (interactive `setup`, and `process` with a file or `--each`).
  */
+export function selectScenarios(scenarios, only) {
+  if (!only) return scenarios;
+  const selected = scenarios.filter((scenario) => scenario.name.includes(only));
+  const prerequisites = new Set(selected.flatMap((scenario) => scenario.prerequisites ?? []));
+  return scenarios.filter(
+    (scenario) => selected.includes(scenario) || prerequisites.has(scenario.name),
+  );
+}
+
 export function buildScenarios(ctx, spawn, spawnTty) {
   const {
     articleUrl,
@@ -468,6 +477,7 @@ export function buildScenarios(ctx, spawn, spawnTty) {
     },
     {
       name: 'extract → process pipeline',
+      prerequisites: ['extract youtube'],
       // Pipe the validated live transcript, not a second request to YouTube.
       allowProxyFallback: false,
       run: () => {
